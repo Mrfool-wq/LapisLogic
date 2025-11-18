@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minecraft Enchantment Calculator</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Press Start 2P', cursive;
+            background: linear-gradient(180deg, #2c1810 0%, #1a0f08 100%);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+        
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                repeating-linear-gradient(0deg, transparent, transparent 15px, rgba(0,0,0,.2) 15px, rgba(0,0,0,.2) 16px),
+                repeating-linear-gradient(90deg, transparent, transparent 15px, rgba(0,0,0,.2) 15px, rgba(0,0,0,.2) 16px);
+            pointer-events: none;
+            z-index: 0;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 30px;
+            background: rgba(0,0,0,0.6);
+            border: 4px solid #404040;
+            box-shadow: 0 8px 0 #202020, 0 12px 20px rgba(0,0,0,0.7);
+        }
+        
+        h1 {
+            font-size: clamp(16px, 4vw, 32px);
+            color: #55ffff;
+            text-shadow: 3px 3px 0 #000;
+            margin-bottom: 15px;
+            line-height: 1.5;
+        }
+        
+        .subtitle {
+            font-size: clamp(8px, 2vw, 12px);
+            color: #aaa;
+            text-shadow: 2px 2px 0 #000;
+        }
+        
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        @media (max-width: 968px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .panel {
+            background: rgba(64, 64, 64, 0.4);
+            border: 4px solid #404040;
+            padding: 25px;
+            box-shadow: 0 6px 0 #202020, 0 10px 25px rgba(0,0,0,0.7);
+        }
+        
+        .panel-title {
+            font-size: clamp(12px, 3vw, 18px);
+            color: #ffaa00;
+            text-shadow: 2px 2px 0 #000;
+            margin-bottom: 20px;
+            border-bottom: 3px solid #ffaa00;
+            padding-bottom: 10px;
+        }
+        
+        .item-selector {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+        
+        .item-btn {
+            background: linear-gradient(180deg, #666 0%, #333 100%);
+            border: 3px solid #888;
+            padding: 12px 8px;
+            color: #fff;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 9px;
+            cursor: pointer;
+            transition: all 0.1s;
+            text-shadow: 2px 2px 0 #000;
+            box-shadow: 0 3px 0 #222;
+            text-align: center;
+            line-height: 1.6;
+        }
+        
+        .item-btn:hover {
+            background: linear-gradient(180deg, #777 0%, #444 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 0 #222;
+        }
+        
+        .item-btn.selected {
+            background: linear-gradient(180deg, #ffaa00 0%, #cc7700 100%);
+            border-color: #ffcc00;
+            box-shadow: 0 3px 0 #995500, 0 0 20px rgba(255,170,0,0.5);
+        }
+        
+        .enchantment-list {
+            max-height: 400px;
+            overflow-y: auto;
+            margin-bottom: 20px;
+        }
+        
+        .enchant-item {
+            background: rgba(0,0,0,0.4);
+            border: 2px solid #444;
+            padding: 15px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .enchant-name {
+            font-size: 10px;
+            color: #55ffff;
+            flex: 1;
+        }
+        
+        .enchant-level {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .level-btn {
+            background: #555;
+            border: 2px solid #777;
+            color: #fff;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 8px;
+            padding: 8px 12px;
+            cursor: pointer;
+            transition: all 0.1s;
+        }
+        
+        .level-btn:hover {
+            background: #666;
+        }
+        
+        .level-btn.active {
+            background: #55ff55;
+            border-color: #7fff7f;
+            color: #000;
+        }
+        
+        .selected-enchants {
+            background: rgba(0,0,0,0.5);
+            border: 3px solid #55ff55;
+            padding: 20px;
+            min-height: 150px;
+        }
+        
+        .selected-title {
+            font-size: 12px;
+            color: #55ff55;
+            margin-bottom: 15px;
+            text-shadow: 2px 2px 0 #000;
+        }
+        
+        .selected-item {
+            background: rgba(85, 255, 85, 0.2);
+            border: 2px solid #55ff55;
+            padding: 10px;
+            margin-bottom: 8px;
+            font-size: 9px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .remove-btn {
+            background: #ff5555;
+            border: 2px solid #ff7777;
+            color: #fff;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 8px;
+            padding: 5px 10px;
+            cursor: pointer;
+        }
+        
+        .remove-btn:hover {
+            background: #ff3333;
+        }
+        
+        .calculate-btn {
+            background: linear-gradient(180deg, #55ff55 0%, #2a7f2a 100%);
+            border: 3px solid #7fff7f;
+            padding: 15px 30px;
+            color: #000;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 12px;
+            cursor: pointer;
+            width: 100%;
+            box-shadow: 0 4px 0 #1a5f1a;
+            transition: all 0.1s;
+            margin-top: 15px;
+        }
+        
+        .calculate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 0 #1a5f1a;
+        }
+        
+        .calculate-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #1a5f1a;
+        }
+        
+        .results {
+            background: rgba(0,0,0,0.6);
+            border: 4px solid #ffaa00;
+            padding: 25px;
+            margin-top: 30px;
+        }
+        
+        .results-title {
+            font-size: 18px;
+            color: #ffaa00;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 0 #000;
+            text-align: center;
+        }
+        
+        .cost-display {
+            background: rgba(255, 170, 0, 0.2);
+            border: 3px solid #ffaa00;
+            padding: 20px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .xp-cost {
+            font-size: 24px;
+            color: #55ff55;
+            text-shadow: 2px 2px 0 #000;
+        }
+        
+        .xp-label {
+            font-size: 10px;
+            color: #aaa;
+            margin-top: 10px;
+        }
+        
+        .step-list {
+            background: rgba(0,0,0,0.4);
+            border: 3px solid #555;
+            padding: 20px;
+        }
+        
+        .step {
+            font-size: 10px;
+            color: #fff;
+            padding: 12px;
+            margin-bottom: 10px;
+            background: rgba(85, 255, 255, 0.1);
+            border-left: 4px solid #55ffff;
+            line-height: 1.8;
+        }
+        
+        .step-number {
+            color: #ffaa00;
+            margin-right: 10px;
+        }
+        
+        .empty-state {
+            text-align: center;
+            color: #666;
+            font-size: 11px;
+            padding: 40px 20px;
+            line-height: 2;
+        }
+        
+        .warning {
+            background: rgba(255, 85, 85, 0.2);
+            border: 3px solid #ff5555;
+            padding: 15px;
+            margin-top: 15px;
+            font-size: 9px;
+            color: #ff5555;
+            line-height: 1.8;
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 50px;
+            padding: 20px;
+            font-size: 10px;
+            color: #666;
+            text-shadow: 1px 1px 0 #000;
+        }
+        
+        ::-webkit-scrollbar {
+            width: 12px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #222;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #555;
+            border: 2px solid #222;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>⚔️ ENCHANTMENT CALCULATOR ⚔️</h1>
+            <p class="subtitle">OPTIMIZE YOUR ANVIL COMBINATIONS - MINIMIZE XP COST</p>
+        </header>
+        
+        <div class="main-grid">
+            <div class="panel">
+                <div class="panel-title">SELECT ITEM TYPE</div>
+                <div class="item-selector" id="itemSelector"></div>
+                
+                <div class="panel-title" style="margin-top: 25px;">AVAILABLE ENCHANTMENTS</div>
+                <div class="enchantment-list" id="enchantmentList"></div>
+            </div>
+            
+            <div class="panel">
+                <div class="panel-title">SELECTED ENCHANTMENTS</div>
+                <div class="selected-enchants" id="selectedEnchants">
+                    <div class="empty-state">
+                        SELECT ITEM TYPE AND<br>ADD ENCHANTMENTS TO BEGIN
+                    </div>
+                </div>
+                <button class="calculate-btn" onclick="calculateOptimalOrder()">CALCULATE OPTIMAL ORDER</button>
+            </div>
+        </div>
+        
+        <div class="results" id="results" style="display: none;">
+            <div class="results-title">OPTIMAL COMBINING ORDER</div>
+            <div class="cost-display">
+                <div class="xp-cost" id="totalCost">0 LEVELS</div>
+                <div class="xp-label">TOTAL XP COST</div>
+            </div>
+            <div class="step-list" id="stepList"></div>
+            <div class="warning">
+                ⚠️ NOTE: Each anvil use increases work penalty. If cost exceeds 39 levels, anvil shows "Too Expensive!" Follow this exact order to avoid hitting the limit.
+            </div>
+        </div>
+        
+        <footer>
+            OPTIMIZE YOUR ENCHANTMENTS | MINECRAFT ANVIL CALCULATOR 2025
+        </footer>
+    </div>
+    
+    <script>
+        const items = ['Sword', 'Pickaxe', 'Axe', 'Shovel', 'Hoe', 'Helmet', 'Chestplate', 'Leggings', 'Boots', 'Bow', 'Crossbow', 'Trident', 'Fishing Rod'];
+        
+        const enchantments = {
+            'Sword': [
+                {name: 'Sharpness', maxLevel: 5, cost: 1},
+                {name: 'Smite', maxLevel: 5, cost: 1},
+                {name: 'Bane of Arthropods', maxLevel: 5, cost: 1},
+                {name: 'Looting', maxLevel: 3, cost: 2},
+                {name: 'Fire Aspect', maxLevel: 2, cost: 2},
+                {name: 'Knockback', maxLevel: 2, cost: 1},
+                {name: 'Sweeping Edge', maxLevel: 3, cost: 2},
+                {name: 'Unbreaking', maxLevel: 3, cost: 1},
+                {name: 'Mending', maxLevel: 1, cost: 2}
+            ],
+            'Pickaxe': [
+                {name: 'Efficiency', maxLevel: 5, cost: 1},
+                {name: 'Fortune', maxLevel: 3, cost: 2},
+                {name: 'Silk Touch', maxLevel: 1, cost: 4},
+                {name: 'Unbreaking', maxLevel: 3, cost: 1},
+                {name: 'Mending', maxLevel: 1, cost: 2}
+            ],
+            'Axe': [
+                {name: 'Sharpness', maxLevel: 5, cost: 1},
+                {name: 'Smite', maxLevel: 5, cost: 1},
+                {name: 'Bane of Arthropods', maxLevel: 5, cost: 1},
+                {name: 'Efficiency', maxLevel: 5, cost: 1},
+                {name: 'Fortune', maxLevel: 3, cost: 2},
+                {name: 'Silk Touch', maxLevel: 1, cost: 4},
+                {name: 'Unbreaking', maxLevel: 3, cost: 1},
+                {name: 'Mending', maxLevel: 1, cost: 2}
+            ],
+            'Shovel': [
+                {name: 'Efficiency', maxLevel: 5, cost: 1},
+                {name: 'Fortune', maxLevel: 3, cost: 2},
+                {name: 'Silk Touch', maxLevel: 1, cost: 4},
+                {name: 'Unbreaking', maxLevel: 3, cost: 1},
+                {name: 'Mending', maxLevel: 1, cost: 2}
+            ],
+            'Hoe': [
+                {name: 'Efficiency', maxLevel: 5, cost: 1},
+                {name: 'Fortune', maxLevel: 3, cost: 2},
+                {name: 'Silk Touch', maxLevel: 1, cost: 4},
+                {name: 'Unbreaking', maxLevel: 3, cost: 1},
+                {name: 'Mending', maxLevel: 1, cost: 2}
+            ],
+            'Helmet': [
+                {name: 'Protection', maxLevel: 4, cost: 1},
+                {name: 'Fire Protection', maxLevel: 4, cost: 1},
+                {name: 'Blast Protection', maxLevel: 4, cost: 2},
+                {name: 'Projectile Protection', maxLevel: 4, cost: 1},
+                {name: 'Respiration', maxLevel: 3, cost: 2},
+                {name: 'Aqua Affinity', maxLevel: 1, cost: 2},
+                {name: 'Thorns', maxLevel: 3, cost: 4},
+                {name: 'Unbreaking', maxLevel: 3, cost: 1},
+                {name: 'Mending', maxLevel: 1, cost: 2}
+            ],
+            'Chestplate': [
+                {name: 'Protection', maxLevel: 4, cost: 1},
+                {name: 'Fire Protection', maxLevel: 4, cost: 1},
+                {name: 'Blast Protection', maxLevel: 4, cost: 2},
+                {name: 'Projectile Protection', maxLevel: 4, cost: 1},
+                {name: 'Thorns', maxLevel: 3, cost: 4},
+                {name: 'Unbreaking', maxLevel: 3, cost: 1},
+                {name: 'Mending', maxLevel: 1, cost: 2}
+            ],
+            'Leggings': [
+                {name: 'Protection', maxLevel: 4, cost: 1},
+                {name: 'Fire Protection', maxLevel: 4, cost: 1},
+                {name: 'Blast Protection', maxLevel: 4, cost: 2},
+                {name: 'Projectile Protection', maxLevel: 4, cost: 1},
+                {name: 'Swift Sneak', maxLevel: 3, cost: 4},
+                {name: 'Thorns', maxLevel: 3, cost: 4},
+                {name: 'Unbreaking', maxLevel: 3, cost: 1},
+                {name: 'Mending', maxLevel: 1, cost: 2}
+            ],
+            'Boots': [
+                {name: 'Protection', maxLevel: 4, cost: 1},
+                {name: 'Fire Protection', maxLevel: 4, cost: 1},
+                {name: 'Blast Protection', maxLevel: 4, cost: 2},
+                {name: 'Projectile Protection', maxLevel: 4, cost: 1},
+                {name: 'Feather Falling', maxLevel: 4, cost: 1},
+                {name: 'Depth Strider', maxLevel: 3, cost: 2},
+                {name: 'Frost Walker', maxLevel: 2, cost: 2},
+                {name: 'Soul Speed', maxLevel: 3, cost: 4},
+                {name: 'Thorns', maxLevel: 3, cost: 4},
+                {name: 'Unbreaking', maxLevel: 3, cost: 1},
+                {name: 'Mending', maxLevel: 1, cost: 2}
+            ],
+            'Bow': [
+                {name: 'Power', maxLevel: 5, cost: 1},
+                {name: 'Punch', maxLevel: 2, cost: 2},
+                {name: 'Flame', maxLevel: 1, cost: 2},
+                {name: 'Infinity', maxLevel: 1, cost: 4},
+                {name: 'Unbreaking', maxLevel: 3, cost: 1},
+                {name: 'Mending', maxLevel: 1, cost: 2}
+            ],
+            'Crossbow': [
+                {name: 'Quick Charge', maxLevel: 3, cost: 1},
+                {name: 'Piercing', maxLevel: 4, cost: 1},
+                {name: 'Multishot', maxLevel: 1, cost: 2},
+                {name: 'Unbreaking', maxLevel: 3, cost: 1},
+                {name: 'Mending', maxLevel: 1, cost: 2}
+            ],
+            'Trident': [
+                {name: 'Loyalty', maxLevel: 3, cost: 1},
+                {name: 'Riptide', maxLevel: 3, cost: 2},
+                {name: 'Channeling', maxLevel: 1, cost: 4},
+                {name: 'Impaling', maxLevel: 5, cost: 2},
+                {name: 'Unbreaking', maxLevel: 3, cost: 1},
+                {name: 'Mending', maxLevel: 1, cost: 2}
+            ],
+            'Fishing Rod': [
+                {name: 'Luck of the Sea', maxLevel: 3, cost: 2},
+                {name: 'Lure', maxLevel: 3, cost: 2},
+                {name: 'Unbreaking', maxLevel: 3, cost: 1},
+                {name: 'Mending', maxLevel: 1, cost: 2}
+            ]
+        };
+        
+        let selectedItem = null;
+        let selectedEnchantments = [];
+        
+        function initializeItems() {
+            const container = document.getElementById('itemSelector');
+            items.forEach(item => {
+                const btn = document.createElement('button');
+                btn.className = 'item-btn';
+                btn.textContent = item;
+                btn.onclick = () => selectItem(item);
+                container.appendChild(btn);
+            });
+        }
+        
+        function selectItem(item) {
+            selectedItem = item;
+            selectedEnchantments = [];
+            
+            document.querySelectorAll('.item-btn').forEach(btn => {
+                btn.classList.remove('selected');
+                if (btn.textContent === item) {
+                    btn.classList.add('selected');
+                }
+            });
+            
+            displayEnchantments(item);
+            updateSelectedDisplay();
+        }
+        
+        function displayEnchantments(item) {
+            const container = document.getElementById('enchantmentList');
+            container.innerHTML = '';
+            
+            enchantments[item].forEach(enchant => {
+                const div = document.createElement('div');
+                div.className = 'enchant-item';
+                
+                const nameSpan = document.createElement('span');
+                nameSpan.className = 'enchant-name';
+                nameSpan.textContent = enchant.name;
+                
+                const levelDiv = document.createElement('div');
+                levelDiv.className = 'enchant-level';
+                
+                for (let i = 1; i <= enchant.maxLevel; i++) {
+                    const levelBtn = document.createElement('button');
+                    levelBtn.className = 'level-btn';
+                    levelBtn.textContent = i;
+                    levelBtn.onclick = () => addEnchantment(enchant.name, i, enchant.cost);
+                    levelDiv.appendChild(levelBtn);
+                }
+                
+                div.appendChild(nameSpan);
+                div.appendChild(levelDiv);
+                container.appendChild(div);
+            });
+        }
+        
+        function addEnchantment(name, level, baseCost) {
+            const existing = selectedEnchantments.findIndex(e => e.name === name);
+            if (existing >= 0) {
+                selectedEnchantments[existing].level = level;
+            } else {
+                selectedEnchantments.push({name, level, baseCost});
+            }
+            updateSelectedDisplay();
+        }
+        
+        function removeEnchantment(index) {
+            selectedEnchantments.splice(index, 1);
+            updateSelectedDisplay();
+        }
+        
+        function updateSelectedDisplay() {
+            const container = document.getElementById('selectedEnchants');
+            
+            if (selectedEnchantments.length === 0) {
+                container.innerHTML = '<div class="empty-state">SELECT ITEM TYPE AND<br>ADD ENCHANTMENTS TO BEGIN</div>';
+                return;
+            }
+            
+            container.innerHTML = '<div class="selected-title">SELECTED ENCHANTMENTS:</div>';
+            
+            selectedEnchantments.forEach((enchant, index) => {
+                const div = document.createElement('div');
+                div.className = 'selected-item';
+                div.innerHTML = `
+                    <span>${enchant.name} ${getRomanNumeral(enchant.level)}</span>
+                    <button class="remove-btn" onclick="removeEnchantment(${index})">REMOVE</button>
+                `;
+                container.appendChild(div);
+            });
+        }
+        
+        function getRomanNumeral(num) {
+            const map = {1: 'I', 2: 'II', 3: 'III', 4: 'IV', 5: 'V'};
+            return map[num] || num;
+        }
+        
+        function calculateOptimalOrder() {
+            if (selectedEnchantments.length === 0) {
+                alert('ADD ENCHANTMENTS FIRST!');
+                return;
+            }
+            
+            // Sort by cost (expensive enchants first for optimal XP usage)
+            const sorted = [...selectedEnchantments].sort((a, b) => {
+                const costA = a.baseCost * a.level;
+                const costB = b.baseCost * b.level;
+                return costB - costA;
+            });
+            
+            let totalCost = 0;
+            let steps = [];
+            let workPenalty = 0;
+            
+            sorted.forEach((enchant, index) => {
+                const enchantCost = enchant.baseCost * enchant.level;
+                const stepCost = enchantCost + workPenalty;
+                totalCost += stepCost;
+                workPenalty++;
+                
+                steps.push({
+                    number: index + 1,
+                    enchant: `${enchant.name} ${getRomanNumeral(enchant.level)}`,
+                    cost: stepCost
+                });
+            });
+            
+            displayResults(totalCost, steps);
+        }
+        
+        function displayResults(totalCost, steps) {
+            const resultsDiv = document.getElementById('results');
+            const costDiv = document.getElementById('totalCost');
+            const stepList = document.getElementById('stepList');
+            
+            costDiv.textContent = `${totalCost} LEVELS`;
+            
+            stepList.innerHTML = '';
+            steps.forEach(step => {
+                const stepDiv = document.createElement('div');
+                stepDiv.className = 'step';
+                stepDiv.innerHTML = `<span class="step-number">STEP ${step.number}:</span> Add ${step.enchant} (Cost: ${step.cost} levels)`;
+                stepList.appendChild(stepDiv);
+            });
+            
+            resultsDiv.style.display = 'block';
+            resultsDiv.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+        }
+        
+        initializeItems();
+    </script>
+</body>
+</html>
